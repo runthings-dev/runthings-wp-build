@@ -1,16 +1,16 @@
 ---
 name: rtp-bump-tested-up-to
 disable-model-invocation: true
-description: Prepare and publish a WordPress plugin patch release to update its Tested up to metadata, readmes and version fields through rtp-build.
+description: Update a WordPress plugin's Tested up to metadata and publish through rtp-build. Use a patch release by default, or propose a combined release for approval when functional changes are pending.
 ---
 
 # rtp-bump-tested-up-to
 
-Prepare a patch release that updates WordPress tested-up-to metadata, commit only
-the metadata change, then let `rtp-build` commit and publish the remaining release
-work. Invoking this skill authorizes that full flow, including commits, tagging
-and pushing. Continue after successful checks without an interim approval prompt,
-unless the user explicitly requests preparation only or a review pause.
+By default, prepare a patch release for the WordPress tested-up-to update.
+Invoking this skill authorizes that release, including commits, tagging and
+pushing. If unreleased functional changes are present, get approval for the
+combined release as described below. Both paths commit the metadata line
+separately and use `rtp-build` to commit and publish the remaining release work.
 
 ## Inputs
 
@@ -91,34 +91,55 @@ Read the plugin's build instructions and identify the files needed for the relea
   npm package version synchronization, POT generation and packaging belong to
   `rtp-build` during publication.
 
-## 3. Prepare the release
+## 3. Determine the release scope and version
 
-1. Check changes since the last release tag, including unpublished commits.
-   Stop and report any unreleased functional changes.
-2. Before the first build, check for a running watcher; ask if its status cannot
+If `Tested up to` already matches the WordPress target, stop because no bump is
+needed. Otherwise, inspect all changes since the latest relevant release tag
+through HEAD, including commits already pushed and unpublished commits.
+
+- **Metadata-only patch:** If there are no unreleased functional changes,
+  increment the patch version and proceed without an interim approval prompt.
+- **Combined release:** If there are unreleased functional changes, assess the
+  version from the full release diff. Use a patch for backward-compatible bug
+  fixes, a minor version for backward-compatible features or public API
+  deprecations, and a major version for breaking public API changes. Use the
+  highest applicable bump and reset lower version components to zero. The
+  WordPress target is independent of the plugin's release version.
+
+For a combined release, show the pending user-facing changes, the proposed
+plugin version and rationale, the WordPress metadata update, and the proposed
+changelog entries. Identify any unpublished commits the release would push.
+Ask for explicit approval of that release scope and version before editing
+files or building. If the approved scope or version changes, get approval
+again. Approval covers preparation, commits, tagging and pushing, subject to
+any review pause or preparation-only limit the user requests.
+
+## 4. Prepare the release
+
+1. Before the first build, check for a running watcher; ask if its status cannot
    be established. Reuse its output and avoid duplicate builds.
-3. Update `Tested up to` in `readme.txt` to the target WordPress branch. If it
-   already matches, stop: no bump is needed.
-4. Increment the plugin's patch version and update the applicable version
-   references identified from its build instructions, including the plugin
+2. Update `Tested up to` in `readme.txt` to the target WordPress branch.
+3. Set the selected plugin version in the applicable references identified
+   from its build instructions, including the plugin
    header, stable tag and relevant constants. Do not edit version fields in
    `package.json` or `package-lock.json`, or run `npm version` during preparation;
    `rtp-build` synchronizes those to the plugin release version using `npm version`
    during publication. Leave dependency versions and minimum WordPress/PHP
    requirements unchanged.
-5. Add the new release's changelog entry to both readmes, following their
-   existing heading and date formats. Use identical description text for each
-   item; only the markup differs. Describe the compatibility metadata update
-   accurately, and claim successful compatibility testing only when supported
-   by actual testing or the user's confirmation. Update the `readme.txt` upgrade
-   notice and retain at most the latest three versions of notices.
-6. Run any required compilation and relevant checks against the prepared changes.
+4. Add the release changelog to both readmes using their existing heading and
+   date formats. Use the same entry text in both. Document the WordPress
+   metadata update and, for a combined release, the user-facing fixes, features
+   and any breaking changes or upgrade steps. Claim successful compatibility
+   testing only when supported by actual testing or the user's confirmation.
+   Update the `readme.txt` upgrade notice to highlight the most important change
+   for users and retain at most the latest three versions of notices.
+5. Run any required compilation and relevant checks against the prepared changes.
    Stop if required checks fail.
-7. Review Git status and the full diff, run `git diff --check`, and confirm that
+6. Review Git status and the full diff, run `git diff --check`, and confirm that
    the changes contain only intended release preparation and generated files.
    Keep everything unstaged and uncommitted until the metadata commit below.
 
-## 4. Commit metadata and publish
+## 5. Commit metadata and publish
 
 Briefly report the version changes, check results and any outstanding manual
 compatibility testing, then continue directly to the metadata commit and
