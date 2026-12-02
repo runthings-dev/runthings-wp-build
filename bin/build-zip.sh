@@ -208,6 +208,9 @@ if [[ -n "$TESTED_UP_TO_VERSION" ]]; then
   PROMPT="${PROMPT//\{\{WORDPRESS_VERSION\}\}/$TESTED_UP_TO_VERSION}"
   PROMPT="${PROMPT//\{\{SLUGS\}\}/$PLUGIN_SLUGS}"
 
+  printf 'Current directory: %s\n' "$PWD" >&2
+  printf 'Tip: Run this prompt in an agent workspace containing the plugin repositories to reduce confirmation requests.\n' >&2
+
   COPIED=false
   if command -v pbcopy &> /dev/null; then
     if printf '%s\n' "$PROMPT" | pbcopy; then
