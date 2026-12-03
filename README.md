@@ -87,7 +87,37 @@ On a fresh setup, `rtp-build --init --workflows` creates `.distignore` before in
 
 #### Runtime files in GitHub Actions
 
-Make sure each workflow can package the runtime files your plugin needs from the tagged commit. The bundled callers leave the npm build disabled. If a plugin needs compiled npm assets, add `npm_build: true` under `with` in each caller that ships those assets, commit an up-to-date `package-lock.json` and `.distignore`, and keep the compiled runtime files out of the exclusion list. This runs `npm ci` and `npm run build` on GitHub. The shared workflows do not regenerate Composer autoloaders, so plugins that need Composer dependencies must make those files available during CI packaging. [GitHub Release workflow](https://github.com/runthings-dev/.github/blob/v1/.github/workflows/plugin-release.yml) · [WordPress.org deployment workflow](https://github.com/runthings-dev/.github/blob/v1/.github/workflows/wporg-svn-deploy.yml)
+The shared workflows support npm and Composer dependency builds. Both are disabled by default and can be enabled independently.
+
+- **npm**
+  - Set `npm_build: true` under the job’s `with` block in each caller that ships compiled assets.
+  - Commit an up-to-date `package-lock.json` and `.distignore`.
+  - Make sure `.distignore` allows the compiled runtime files.
+  - GitHub runs `npm ci` and `npm run build` before packaging.
+- **Composer**
+  - Set `composer_build: true` under the job’s `with` block in each caller that ships Composer dependencies.
+  - Commit the plugin root’s `composer.json`.
+  - Commit `composer.lock` to pin dependency versions across release jobs.
+  - Commit `.distignore` for WordPress.org deployment.
+  - Make sure any `.distignore` allows the runtime files under `vendor/`. The directory may remain Git-ignored.
+  - GitHub runs `composer install --no-dev --prefer-dist --no-interaction` in the plugin root before packaging.
+
+- In `release.yml`, add `with` to the release job.
+- In `wporg.yml`, add the build options you need to the existing `with` block alongside `ref`.
+- Mark edited managed workflow files `-custom` as described above, then commit the caller changes before creating the release tag.
+
+This `release.yml` example enables both builds. Include only the options your plugin needs.
+
+```yaml
+jobs:
+  release:
+    uses: runthings-dev/.github/.github/workflows/plugin-release.yml@v1
+    with:
+      npm_build: true
+      composer_build: true
+```
+
+The Composer option applies to GitHub Actions. For a local build from a clean checkout, install Composer dependencies in the plugin directory before running `rtp-build`.
 
 ### .distignore
 
