@@ -91,28 +91,36 @@ Make sure each workflow can package the runtime files your plugin needs from the
 
 ### .distignore
 
-Use `.distignore` in the plugin root to exclude files from the ZIP. The example below shows common exclusions in rsync syntax.
+Use `.distignore` in the plugin root to exclude files from the ZIP. `rtp-build --init` creates this default file in rsync syntax.
 
 ```gitignore
 # Ignore development files
 .wordpress-org/
+.runthings/
 .git/
 .github/
+.gitignore
 node_modules/
-vendor/
 tests/
 build/
 .distignore
-.gitignore
+.gitattributes
+BUILD.md
+build.md
 
 # Ignore configuration files
+.editorconfig
+.prettier.js
 *.yml
 *.lock
+package.json
+package-lock.json
 
 # Ignore build scripts and macOS file system files
 /bin/
 .DS_Store
 __MACOSX
+
 ```
 
 ### Prompts
